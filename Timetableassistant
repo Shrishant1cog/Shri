@@ -1,0 +1,193 @@
+# --------------------------------------------------
+# My college time table + routine assitant
+# saving data in json so next time no need typing again
+# some spelling maybe not correct bcz typed fast :)
+# --------------------------------------------------
+
+import json
+from datetime import datetime
+import os
+
+filename = "student_data.json"   # file to save all info
+
+# function for save data
+def save_data(data):
+    with open(filename, "w") as f:
+        json.dump(data, f, indent=4)
+    print("Your data saved, next time no need to enter again!")
+
+# function for load data
+def load_data():
+    if os.path.exists(filename):
+        with open(filename, "r") as f:
+            return json.load(f)
+    return None
+
+# try load old data firts
+old_data = load_data()
+
+if old_data:
+    print("I found old saved details, loading it now...")
+    tclass = old_data["tclass"]
+    rest = old_data["rest"]
+    ask = old_data["ask"]
+    weekdays = old_data["weekdays"]
+    subjects_data = old_data["subjects"]
+    routine_data = old_data["daily_routine"]
+else:
+    print("No saved data found, so pls enter everything now.")
+    print("Time Table Assistant".center(50, "-"))
+
+    tclass = int(input("How many classes in one day: "))
+    rest = int(input("How many breaks in day: "))
+
+    weekdays = ["monday","tuesday","wednesday","thursday","friday","saturday"]
+    subjects_data = {}
+    timings_data = {}
+
+    ask = input("Do you have same daily timing? (yes/no): ").upper()
+
+    # same timings for all day
+    if ask in ["YES","Y","YE","S"]:
+        starttime = []
+        endtime = []
+
+        print("Enter MONDAY timings. same will be used for other days also.")
+
+        for i in range(tclass):
+            s = input(f"Start time class {i+1} (ex 09:00): ")
+            s = s.replace(":","")
+            s = int(s)
+
+            e = input(f"End time class {i+1}: ")
+            e = e.replace(":","")
+            e = int(e)
+
+            sub = input(f"Subject of class {i+1}: ")
+
+            starttime.append(s)
+            endtime.append(e)
+
+        # monday times stored, other days subjects only
+        timings_data["monday"] = [starttime, endtime]
+
+        for day in weekdays:
+            print(f"Enter subjects for {day}")
+            subs = []
+            for i in range(tclass):
+                subs.append(input(f"Subject for class {i+1}: "))
+            subjects_data[day] = subs
+
+    else:
+        # different timings for each day
+        for day in weekdays:
+            print(f"Enter {day} timings and subjects")
+            starttime = []
+            endtime = []
+            subs = []
+
+            for i in range(tclass):
+                s = input(f"Start time class {i+1}: ")
+                s = s.replace(":","")
+                s = int(s)
+
+                e = input(f"End time class {i+1}: ")
+                e = e.replace(":","")
+                e = int(e)
+
+                sub = input(f"Subject class {i+1}: ")
+
+                starttime.append(s)
+                endtime.append(e)
+                subs.append(sub)
+
+            timings_data[day] = [starttime, endtime]
+            subjects_data[day] = subs
+
+    # ---------------- DAILY ROUTINE PART ----------------
+
+    print("-" * 50)
+    print("Daily Routine section".center(50, "-"))
+    print("pls fill your daily routine so i can tell current activity")
+
+    dr_count = int(input("How many routine tasks you want to add?: "))
+
+    routine_data = {"start": [], "end": [], "name": []}
+
+    for i in range(dr_count):
+        print(f"Enter routine {i+1}")
+
+        rs = input("Start time (ex 06:00): ")
+        rs = rs.replace(":","")
+        rs = int(rs)
+
+        re = input("End time (ex 07:30): ")
+        re = re.replace(":","")
+        re = int(re)
+
+        rname = input("Activity name: ")
+
+        routine_data["start"].append(rs)
+        routine_data["end"].append(re)
+        routine_data["name"].append(rname)
+
+    # save all data
+    total_data = {
+        "tclass": tclass,
+        "rest": rest,
+        "ask": ask,
+        "weekdays": weekdays,
+        "subjects": subjects_data,
+        "timings": timings_data,
+        "daily_routine": routine_data
+    }
+    save_data(total_data)
+
+# --------------- CHECK CURRENT CLASS -----------------
+
+print("-" * 50)
+print("Checking which class right now".center(50,"-"))
+
+current_time = datetime.now()
+ctime = int(current_time.strftime("%H%M"))
+day_index = current_time.weekday()
+
+if day_index > 5:
+    print("Today sunday bro, enjoy no class!")
+else:
+    today = weekdays[day_index]
+
+    starts = old_data["timings"][today][0] if old_data else timings_data[today][0]
+    ends = old_data["timings"][today][1] if old_data else timings_data[today][1]
+    subs = old_data["subjects"][today] if old_data else subjects_data[today]
+
+    found = False
+
+    for i in range(tclass):
+        if starts[i] <= ctime <= ends[i]:
+            print("Your current class:", subs[i])
+            found = True
+            break
+
+    if not found:
+        print("Right now no class happening.")
+
+# --------------- CHECK DAILY ROUTINE -----------------
+
+print("-" * 50)
+print("Checking your current routine".center(50,"-"))
+
+rstart = routine_data["start"]
+rend = routine_data["end"]
+rname = routine_data["name"]
+
+found_r = False
+
+for i in range(len(rstart)):
+    if rstart[i] <= ctime <= rend[i]:
+        print("Current activity:", rname[i])
+        found_r = True
+        break
+
+if not found_r:
+    print("No routine now, free time!")
